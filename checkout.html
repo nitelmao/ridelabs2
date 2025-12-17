@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RideLabs</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Checkout Container */
+  .checkout-container {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #fafafa;
+    font-family: Arial, sans-serif;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 25px;
+  }
+
+  /* Mini-cart table */
+  .checkout-cart {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 25px;
+  }
+
+  .checkout-cart th, .checkout-cart td {
+    border-bottom: 1px solid #ccc;
+    padding: 8px;
+    text-align: left;
+  }
+
+  .checkout-cart th {
+    background-color: #f0f0f0;
+  }
+
+  .checkout-cart td.qty {
+    text-align: center;
+  }
+
+  .checkout-cart td.price {
+    text-align: right;
+  }
+
+  /* Checkout summary */
+  .checkout-summary {
+    margin-bottom: 30px;
+    border-top: 1px solid #ccc;
+    padding-top: 15px;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0;
+    font-size: 16px;
+  }
+
+  .summary-row span:last-child {
+    font-weight: 600;
+  }
+
+  .summary-total {
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 12px;
+  }
+
+  /* Checkout form */
+  .checkout-form input, .checkout-form button, .checkout-form textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+
+  .checkout-form button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+
+  .checkout-form button:hover {
+    background-color: #0056b3;
+  }
+</style>
+</head>
+<body>
+
+<div class="checkout-container">
+  <h1>Checkout</h1>
+
+  <!-- Mini Cart Table -->
+  <table class="checkout-cart">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Qty</th>
+        <th>Price</th>
+      </tr>
+    </thead>
+    <tbody id="checkout-cart-items">
+      <tr><td colspan="3">Your cart is empty</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Checkout Summary -->
+  <div class="checkout-summary">
+    <div class="summary-row">
+      <span>Subtotal</span>
+      <span id="checkout-subtotal">$0.00</span>
+    </div>
+    <div class="summary-row">
+      <span>Tax (7%)</span>
+      <span id="checkout-tax">$0.00</span>
+    </div>
+    <div class="summary-row">
+      <span>Shipping</span>
+      <span id="checkout-shipping">$6.00</span>
+    </div>
+    <div class="summary-row summary-total">
+      <span>Total</span>
+      <span id="checkout-total">$0.00</span>
+    </div>
+  </div>
+
+  <!-- Checkout Form -->
+  <form class="checkout-form" id="checkout-form" action="https://formspree.io/f/xwveeldl" method="POST">
+    <input type="text" name="name" placeholder="Full Name" required>
+    <input type="email" name="email" placeholder="Email Address" required>
+    <input type="text" name="address" placeholder="Address" required>
+    <input type="text" name="city" placeholder="City/State/Zip" required>
+    <textarea name="order" id="order-details" hidden></textarea>
+    <button type="submit">Place Order</button>
+  </form>
+</div>
+
+<script src="cart.js"></script>
+<script>
+  // Render cart items in checkout page
+  function renderCheckoutCartItems() {
+    const tbody = document.getElementById("checkout-cart-items");
+    const cart = getCart();
+    tbody.innerHTML = "";
+
+    if (cart.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3">Your cart is empty</td></tr>`;
+      return;
+    }
+
+    cart.forEach(item => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${item.name}</td>
+        <td class="qty">${item.qty}</td>
+        <td class="price">$${(item.price * item.qty).toFixed(2)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAllCheckout() {
+    renderCheckoutCartItems();
+    renderCheckoutSummary();
+  }
+
+  document.addEventListener("DOMContentLoaded", renderAllCheckout);
+  document.addEventListener("cartUpdated", renderAllCheckout);
+  window.addEventListener("storage", function(e){
+    if(e.key === "myshop_cart") renderAllCheckout();
+  });
+
+  // Fill hidden textarea with cart info before submission
+  document.getElementById("checkout-form").addEventListener("submit", function(e){
+    const cart = getCart();
+    if(cart.length === 0){
+      alert("Your cart is empty!");
+      e.preventDefault();
+      return;
+    }
+
+    const itemsText = cart.map(item => `${item.name} x${item.qty} - $${(item.price*item.qty).toFixed(2)}`).join("\n");
+    const subtotal = document.getElementById("checkout-subtotal").textContent;
+    const tax = document.getElementById("checkout-tax").textContent;
+    const shipping = document.getElementById("checkout-shipping").textContent;
+    const total = document.getElementById("checkout-total").textContent;
+
+    document.getElementById("order-details").value = `
+Items:
+${itemsText}
+
+Subtotal: ${subtotal}
+Tax: ${tax}
+Shipping: ${shipping}
+Total: ${total}
+`;
+
+    // Clear cart after short delay to ensure form submits first
+    setTimeout(() => clearCart(), 500);
+  });
+</script>
+</body>
+</html>
